@@ -31,6 +31,62 @@ CONF_D=${XDG_CONFIG_HOME:-$HOME/.config}/qubes-url-redirector
 # desktop file id of the browser used by "Open here"
 CONF=$CONF_D/browser
 
+# Xfce opens the links with its "preferred web browser" helper, whatever
+# the default handler is
+XFCE_HELPER=qubes-url-chooser
+XFCE_HELPER_FILE=${XDG_DATA_HOME:-$HOME/.local/share}/xfce4/helpers/$XFCE_HELPER.desktop
+XFCE_RC=${XDG_CONFIG_HOME:-$HOME/.config}/xfce4/helpers.rc
+# the helper that was the preferred one (empty file: none was set)
+XFCE_CONF=$CONF_D/xfce-helper
+
+xfce_get() {
+    [ -f "$XFCE_RC" ] && sed -n 's/^WebBrowser=//p' "$XFCE_RC" | head -n 1
+}
+
+# xfce_set HELPER: an empty HELPER removes the setting
+xfce_set() {
+    mkdir -p "$(dirname "$XFCE_RC")" || return
+    if [ -f "$XFCE_RC" ]; then
+        sed -i '/^WebBrowser=/d' "$XFCE_RC"
+    fi
+    if [ -n "$1" ]; then
+        printf 'WebBrowser=%s\n' "$1" >> "$XFCE_RC"
+    fi
+}
+
+xfce_set_default() {
+    command -v xfce4-mime-helper >/dev/null 2>&1 || return 0
+
+    self=$(readlink -f "$0")
+    current=$(xfce_get)
+    if [ "$current" != "$XFCE_HELPER" ]; then
+        mkdir -p "$CONF_D" && printf '%s\n' "$current" > "$XFCE_CONF"
+    fi
+
+    mkdir -p "$(dirname "$XFCE_HELPER_FILE")" || return
+    cat > "$XFCE_HELPER_FILE" <<HELPER
+[Desktop Entry]
+NoDisplay=true
+Version=1.0
+Type=X-XFCE-Helper
+Name=Qubes link chooser
+Icon=web-browser
+StartupNotify=false
+X-XFCE-Category=WebBrowser
+X-XFCE-Commands=$self;
+X-XFCE-CommandsWithParameter=$self "%s";
+HELPER
+    xfce_set "$XFCE_HELPER"
+}
+
+xfce_unset_default() {
+    [ "$(xfce_get)" = "$XFCE_HELPER" ] || return 0
+    previous=
+    [ -f "$XFCE_CONF" ] && previous=$(head -n 1 "$XFCE_CONF")
+    xfce_set "$previous"
+    rm -f "$XFCE_HELPER_FILE"
+}
+
 error() {
     printf '%s\n' "$1" >&2
     zenity --error --title="Open link" --no-markup --text="$1" 2>/dev/null
@@ -73,10 +129,12 @@ case $1 in
     if is_local_browser "$current"; then
         mkdir -p "$CONF_D" && printf '%s\n' "$current" > "$CONF"
     fi
+    xfce_set_default
     # shellcheck disable=SC2086
     exec xdg-mime default "$SELF_ID" $SCHEMES
     ;;
 (--unset-default)
+    xfce_unset_default
     [ -s "$CONF" ] || error "No remembered handler in $CONF"
     # shellcheck disable=SC2086
     exec xdg-mime default "$(head -n 1 "$CONF")" $SCHEMES

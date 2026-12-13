@@ -82,7 +82,7 @@ Most applications don't let you choose: they open the links with the default han
 ```
 $ /opt/qubes-url-redirector/qubes-url-chooser --set-default
 ```
-The previous default handler is remembered in `~/.config/qubes-url-redirector/browser` and it's the browser used by "Open here". `--unset-default` restores it. The setting is per user, so it has to be done in every qube where you want the chooser.
+The previous default handler is remembered in `~/.config/qubes-url-redirector/browser` and it's the browser used by "Open here". `--unset-default` restores it. On Xfce the chooser becomes also the preferred web browser (`~/.config/xfce4/helpers.rc`), because Xfce opens the links with it rather than with the default handler. The setting is per user, so it has to be done in every qube where you want the chooser.
 
 To install everything only for the current user:
 ```
