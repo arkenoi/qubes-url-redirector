@@ -1,0 +1,116 @@
+#!/bin/sh
+#
+# Copyright (C) 2026 qubes-url-redirector fork contributors
+#
+# This file is part of qubes-url-redirector.
+#
+# qubes-url-redirector is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# qubes-url-redirector is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with qubes-url-redirector.  If not, see <http://www.gnu.org/licenses/>.
+#
+# Asks how to open an http(s) link: here, in a disposable qube or in another
+# qube. Meant to be the default handler of the links:
+#
+#   qubes-url-chooser --set-default     become the default handler; the current
+#                                       one is remembered and used by "Open here"
+#   qubes-url-chooser --unset-default   restore the remembered handler
+#   qubes-url-chooser URL               ask how to open URL
+
+SELF_ID=qubes-url-redirector-chooser.desktop
+SCHEMES="x-scheme-handler/http x-scheme-handler/https"
+CONF_D=${XDG_CONFIG_HOME:-$HOME/.config}/qubes-url-redirector
+# desktop file id of the browser used by "Open here"
+CONF=$CONF_D/browser
+
+error() {
+    printf '%s\n' "$1" >&2
+    zenity --error --title="Open link" --no-markup --text="$1" 2>/dev/null
+    exit 1
+}
+
+# handlers that open the link somewhere else, or that are this chooser
+is_local_browser() {
+    case $1 in
+    (""|qubes-url-redirector-*|qvm-open-in-dvm.desktop) return 1;;
+    esac
+    return 0
+}
+
+local_browser() {
+    if [ -s "$CONF" ]; then
+        head -n 1 "$CONF"
+        return
+    fi
+
+    # not configured: the default handler, if it is a local browser...
+    current=$(xdg-mime query default x-scheme-handler/https)
+    if is_local_browser "$current"; then
+        printf '%s\n' "$current"
+        return
+    fi
+
+    # ...or the first registered handler that is one
+    gio mime x-scheme-handler/https 2>/dev/null | sed -n 's/^\t//p' | while read -r id; do
+        if is_local_browser "$id"; then
+            printf '%s\n' "$id"
+            break
+        fi
+    done
+}
+
+case $1 in
+(--set-default)
+    current=$(xdg-mime query default x-scheme-handler/https)
+    if is_local_browser "$current"; then
+        mkdir -p "$CONF_D" && printf '%s\n' "$current" > "$CONF"
+    fi
+    # shellcheck disable=SC2086
+    exec xdg-mime default "$SELF_ID" $SCHEMES
+    ;;
+(--unset-default)
+    [ -s "$CONF" ] || error "No remembered handler in $CONF"
+    # shellcheck disable=SC2086
+    exec xdg-mime default "$(head -n 1 "$CONF")" $SCHEMES
+    ;;
+(--help|-h|"")
+    sed -n 's/^# \{0,1\}//; /^Asks how/,/ask how to open URL$/p' "$0"
+    exit 0
+    ;;
+esac
+
+url=$1
+case $url in
+([Hh][Tt][Tt][Pp]://*|[Hh][Tt][Tt][Pp][Ss]://*) ;;
+(*) error "Not an http(s) link: $url";;
+esac
+
+# the text of the dialog is Pango markup
+shown=$(printf '%s' "$url" | cut -c1-300 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+[ "${#url}" -gt 300 ] && shown="$shown…"
+
+choice=$(zenity --list --title="Open link" --text="$shown" \
+    --width=520 --height=300 \
+    --column=id --column="How to open the link" --hide-column=1 --print-column=1 \
+    here "Open here" \
+    dvm "Open in disposable qube" \
+    qube "Open in another qube" 2>/dev/null) || exit 0
+
+case $choice in
+(here)
+    browser=$(local_browser)
+    [ -n "$browser" ] || error "No browser to open the link here. Write its desktop file id in $CONF"
+    exec gtk-launch "$browser" "$url"
+    ;;
+(dvm) exec qvm-open-in-dvm -- "$url";;
+(qube) exec qvm-open-in-vm -- @default "$url";;
+esac
+exit 0

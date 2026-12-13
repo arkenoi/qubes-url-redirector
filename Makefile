@@ -35,6 +35,8 @@ FIREFOX_EXT_D=/usr/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e9738
 
 DESKTOP_D=/usr/share/applications
 DESKTOP_FILES=qubes-url-redirector-open-in-dvm.desktop qubes-url-redirector-open-in-qube.desktop
+CHOOSER_BIN=qubes-url-chooser
+CHOOSER_DESKTOP=qubes-url-redirector-chooser.desktop
 
 # macro
 INSTALL=install -m644
@@ -83,12 +85,15 @@ firefox: setup
 
 desktop:
 	${INSTALL} -Dt ${DESKTOP_D} $(addprefix desktop/,${DESKTOP_FILES})
+	${INSTALL_EXE} -Dt ${QUR_D} desktop/${CHOOSER_BIN}
+	sed 's|@CHOOSER@|${QUR_D}/${CHOOSER_BIN}|' desktop/${CHOOSER_DESKTOP}.in > ${DESKTOP_D}/${CHOOSER_DESKTOP}
+	chmod 644 ${DESKTOP_D}/${CHOOSER_DESKTOP}
 	-update-desktop-database ${DESKTOP_D}
 
 clean:
 	rm -rf ${QUR_D}
 
-	rm -f $(addprefix ${DESKTOP_D}/,${DESKTOP_FILES})
+	rm -f $(addprefix ${DESKTOP_D}/,${DESKTOP_FILES} ${CHOOSER_DESKTOP})
 	-update-desktop-database ${DESKTOP_D}
 
 	rm -f ${FIREFOX_NATIVE_D}/${NATIVE_MANIFEST}

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Qubes link chooser
+GenericName=Choose where to open a link
+Comment=Ask whether to open the link here, in a disposable qube or in another qube
+Exec=@CHOOSER@ %u
+Icon=web-browser
+Terminal=false
+NoDisplay=true
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;

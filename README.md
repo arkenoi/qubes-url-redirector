@@ -75,7 +75,19 @@ It registers two handlers of `http` and `https` links, independent of the extens
 - **Open link in disposable qube**: runs `qvm-open-in-dvm`.
 - **Open link in Qube**: runs `qvm-open-in-vm @default`, so the target qube is chosen in the dom0 prompt. It needs an `ask` rule for `qubes.OpenURL` in the dom0 policy (the default one has it).
 
-They are listed wherever an application lets you choose how to open a link ("Open with", "Open link with..."). The default handler of the links isn't changed. To install them only for the current user: `make desktop DESKTOP_D=~/.local/share/applications`.
+They are listed wherever an application lets you choose how to open a link ("Open with", "Open link with..."). The default handler of the links isn't changed.
+
+### Link chooser
+Most applications don't let you choose: they open the links with the default handler. `make desktop` installs also a chooser that, set as the default handler, asks every time whether to open the link here, in a disposable qube or in another qube:
+```
+$ /opt/qubes-url-redirector/qubes-url-chooser --set-default
+```
+The previous default handler is remembered in `~/.config/qubes-url-redirector/browser` and it's the browser used by "Open here". `--unset-default` restores it. The setting is per user, so it has to be done in every qube where you want the chooser.
+
+To install everything only for the current user:
+```
+$ make desktop QUR_D=~/.local/share/qubes-url-redirector DESKTOP_D=~/.local/share/applications
+```
 
 # Supported browser
 - Firefox (Manifest V2, blocking `webRequest`).
