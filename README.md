@@ -21,6 +21,26 @@ Both actions are configurable (open here, disposable qube, default qube, block o
 You can see more screenshots in the `common/screenshots` directory.
 
 # How to install
+
+## Packages (everything at once)
+The simplest way is a distribution package, to install in the template:
+```
+qubes-url-redirector/cloned/repo $ make rpm     # Fedora: packages/qubes-url-redirector-*.rpm
+qubes-url-redirector/cloned/repo $ make deb     # Debian: packages/qubes-url-redirector_*.deb
+```
+```
+# dnf install ./qubes-url-redirector-*.rpm
+# apt install ./qubes-url-redirector_*.deb
+```
+The package contains the extension for Firefox, Chromium and Chrome with its native messaging application, the desktop "Open link in ..." handlers, the link chooser and the xfce4-terminal menu module (see below). `make deb` works also on Fedora (without `dpkg-deb` the archive is assembled with `ar` and `tar`); `make rpm` needs `rpmbuild` and `gcc`.
+
+The browsers pick the extension up at their next start. The chooser and the terminal menu are settings of the user, so they are enabled in every qube where you want them with:
+```
+$ qubes-url-redirector-setup enable
+```
+`disable` undoes it, `status` shows the current state.
+
+The rest of this section describes the installation without a package.
 After the beta there will be a signed rpm package. Now you need to follow these steps.
 
 ## Clone the repo

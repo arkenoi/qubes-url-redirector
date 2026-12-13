@@ -1,7 +1,15 @@
-.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop terminal-menu
+.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop terminal-menu install-all rpm deb
 
 # local stuff
 VERSION=v3.1.0
+
+# distribution packages
+PKG_NAME=qubes-url-redirector
+PKG_VERSION=$(patsubst v%,%,${VERSION})
+PKG_RELEASE=1
+DEB_ARCH=$(shell dpkg --print-architecture 2>/dev/null || echo amd64)
+# staging directory prepended to every installation path
+DESTDIR=
 
 # used only by the crx target: the private key that determines CHROME_ID
 # (it must match the "key" in chrome/manifest.json) and the browser used to pack
@@ -42,6 +50,9 @@ CHOOSER_DESKTOP=qubes-url-redirector-chooser.desktop
 TERMINAL_MODULE=libqur-terminal-menu.so
 MODULE_D=/usr/lib/qubes-url-redirector
 
+BIN_D=/usr/bin
+SETUP_BIN=qubes-url-redirector-setup
+
 # macro
 INSTALL=install -m644
 INSTALL_EXE=install -m755
@@ -56,20 +67,22 @@ help:
 	@echo make zip to build the zip packages of both browsers
 	@echo make desktop to add the "Open link in ..." entries to the desktop "Open with" menus
 	@echo make terminal-menu to add the \"Open Link in ...\" entries to the xfce4-terminal link menu
+	@echo make install-all to install everything
+	@echo make rpm or make deb to build a distribution package with everything
 	@echo make clean to remove file on disk
 
 setup:
-	${INSTALL_EXE} -Dt ${QUR_D} common/${NATIVE_BIN}
+	${INSTALL_EXE} -Dt ${DESTDIR}${QUR_D} common/${NATIVE_BIN}
 
 chrome: setup
-	${INSTALL} -Dt ${CHROME_EXT_D} chrome/${CHROME_ID}.json
-	${INSTALL} -t ${QUR_D} ${CHROME_CRX}
-	${INSTALL} -Dt ${CHROME_NATIVE_D} chrome/NativeMessagingHosts/${NATIVE_MANIFEST}
+	${INSTALL} -Dt ${DESTDIR}${CHROME_EXT_D} chrome/${CHROME_ID}.json
+	${INSTALL} -t ${DESTDIR}${QUR_D} ${CHROME_CRX}
+	${INSTALL} -Dt ${DESTDIR}${CHROME_NATIVE_D} chrome/NativeMessagingHosts/${NATIVE_MANIFEST}
 
 chromium: setup
-	${INSTALL} -Dt ${CHROMIUM_EXT_D} chrome/${CHROME_ID}.json
-	${INSTALL} -t ${QUR_D} ${CHROME_CRX}
-	${INSTALL} -Dt ${CHROMIUM_NATIVE_D} chrome/NativeMessagingHosts/${NATIVE_MANIFEST}
+	${INSTALL} -Dt ${DESTDIR}${CHROMIUM_EXT_D} chrome/${CHROME_ID}.json
+	${INSTALL} -t ${DESTDIR}${QUR_D} ${CHROME_CRX}
+	${INSTALL} -Dt ${DESTDIR}${CHROMIUM_NATIVE_D} chrome/NativeMessagingHosts/${NATIVE_MANIFEST}
 
 xpi:
 	rm -f ${FIREFOX_XPI}
@@ -85,37 +98,67 @@ crx: zip
 	rm -rf ${BUILD_D}
 
 firefox: setup
-	${INSTALL} -D ${FIREFOX_XPI} ${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi
-	${INSTALL} -Dt ${FIREFOX_NATIVE_D} firefox/native-messaging-hosts/${NATIVE_MANIFEST}
+	${INSTALL} -D ${FIREFOX_XPI} ${DESTDIR}${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi
+	${INSTALL} -Dt ${DESTDIR}${FIREFOX_NATIVE_D} firefox/native-messaging-hosts/${NATIVE_MANIFEST}
 
 desktop:
-	${INSTALL} -Dt ${DESKTOP_D} $(addprefix desktop/,${DESKTOP_FILES})
-	${INSTALL_EXE} -Dt ${QUR_D} desktop/${CHOOSER_BIN}
-	sed 's|@CHOOSER@|${QUR_D}/${CHOOSER_BIN}|' desktop/${CHOOSER_DESKTOP}.in > ${DESKTOP_D}/${CHOOSER_DESKTOP}
-	chmod 644 ${DESKTOP_D}/${CHOOSER_DESKTOP}
-	-update-desktop-database ${DESKTOP_D}
+	${INSTALL} -Dt ${DESTDIR}${DESKTOP_D} $(addprefix desktop/,${DESKTOP_FILES})
+	${INSTALL_EXE} -Dt ${DESTDIR}${QUR_D} desktop/${CHOOSER_BIN}
+	sed 's|@CHOOSER@|${QUR_D}/${CHOOSER_BIN}|' desktop/${CHOOSER_DESKTOP}.in > ${DESTDIR}${DESKTOP_D}/${CHOOSER_DESKTOP}
+	chmod 644 ${DESTDIR}${DESKTOP_D}/${CHOOSER_DESKTOP}
+	${INSTALL_EXE} -d ${DESTDIR}${BIN_D}
+	sed 's|@CHOOSER@|${QUR_D}/${CHOOSER_BIN}|; s|@MODULE@|${MODULE_D}/${TERMINAL_MODULE}|' desktop/${SETUP_BIN}.in > ${DESTDIR}${BIN_D}/${SETUP_BIN}
+	chmod 755 ${DESTDIR}${BIN_D}/${SETUP_BIN}
+	test -n "${DESTDIR}" || update-desktop-database ${DESKTOP_D} || true
 
 terminal-menu:
-	mkdir -p ${MODULE_D}
+	mkdir -p ${DESTDIR}${MODULE_D}
 	${CC} -O2 -Wall -Wextra -shared -fPIC -Wl,--no-as-needed -Wl,-z,defs \
-		-o ${MODULE_D}/${TERMINAL_MODULE} desktop/xfce4-terminal/qur-terminal-menu.c \
+		-o ${DESTDIR}${MODULE_D}/${TERMINAL_MODULE} desktop/xfce4-terminal/qur-terminal-menu.c \
 		-l:libgtk-3.so.0 -l:libgobject-2.0.so.0 -l:libglib-2.0.so.0
 
+# everything, e.g. to build a distribution package: make DESTDIR=/staging/dir install-all
+install-all: firefox chromium chrome desktop terminal-menu
+
+rpm:
+	rm -rf ${BUILD_D}/rpm
+	mkdir -p ${BUILD_D}/rpm/SOURCES ${BUILD_D}/rpm/tmp
+	tar -czf ${BUILD_D}/rpm/SOURCES/${PKG_NAME}-${PKG_VERSION}.tar.gz \
+		--exclude=./.git --exclude=./${BUILD_D} --exclude='*.pem' --exclude='*.rpm' --exclude='*.deb' --exclude='*.zip' \
+		--transform 's|^\.|${PKG_NAME}-${PKG_VERSION}|S' .
+	rpmbuild -bb --define "_topdir ${CURDIR}/${BUILD_D}/rpm" --define "_tmppath ${CURDIR}/${BUILD_D}/rpm/tmp" \
+		--define "pkg_version ${PKG_VERSION}" --define "pkg_release ${PKG_RELEASE}" \
+		rpm/${PKG_NAME}.spec
+	cp ${BUILD_D}/rpm/RPMS/*/${PKG_NAME}-${PKG_VERSION}-*.rpm ${PACKAGES_D}/
+	rm -rf ${BUILD_D}
+
+deb:
+	rm -rf ${BUILD_D}/deb
+	${MAKE} DESTDIR=${CURDIR}/${BUILD_D}/deb install-all
+	mkdir -p ${BUILD_D}/deb/DEBIAN ${BUILD_D}/deb/usr/share/doc/${PKG_NAME}
+	sed 's|@VERSION@|${PKG_VERSION}-${PKG_RELEASE}|; s|@ARCH@|${DEB_ARCH}|' deb/control.in > ${BUILD_D}/deb/DEBIAN/control
+	${INSTALL_EXE} deb/postinst deb/postrm ${BUILD_D}/deb/DEBIAN/
+	${INSTALL} LICENSE ${BUILD_D}/deb/usr/share/doc/${PKG_NAME}/copyright
+	${INSTALL} README.md ${BUILD_D}/deb/usr/share/doc/${PKG_NAME}/
+	deb/build-deb.sh ${BUILD_D}/deb ${PACKAGES_D}/${PKG_NAME}_${PKG_VERSION}-${PKG_RELEASE}_${DEB_ARCH}.deb
+	rm -rf ${BUILD_D}
+
 clean:
-	rm -rf ${QUR_D}
-	rm -f ${MODULE_D}/${TERMINAL_MODULE}
+	rm -rf ${DESTDIR}${QUR_D}
+	rm -f ${DESTDIR}${MODULE_D}/${TERMINAL_MODULE}
 
-	rm -f $(addprefix ${DESKTOP_D}/,${DESKTOP_FILES} ${CHOOSER_DESKTOP})
-	-update-desktop-database ${DESKTOP_D}
+	rm -f $(addprefix ${DESTDIR}${DESKTOP_D}/,${DESKTOP_FILES} ${CHOOSER_DESKTOP})
+	rm -f ${DESTDIR}${BIN_D}/${SETUP_BIN}
+	test -n "${DESTDIR}" || update-desktop-database ${DESKTOP_D} || true
 
-	rm -f ${FIREFOX_NATIVE_D}/${NATIVE_MANIFEST}
-	rm -f ${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi
+	rm -f ${DESTDIR}${FIREFOX_NATIVE_D}/${NATIVE_MANIFEST}
+	rm -f ${DESTDIR}${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi
 
-	rm -f ${CHROME_NATIVE_D}${NATIVE_MANIFEST}
-	rm -f ${CHROME_EXT_D}/${CHROME_ID}.json
+	rm -f ${DESTDIR}${CHROME_NATIVE_D}/${NATIVE_MANIFEST}
+	rm -f ${DESTDIR}${CHROME_EXT_D}/${CHROME_ID}.json
 
-	rm -f ${CHROMIUM_NATIVE_D}/${NATIVE_MANIFEST}
-	rm -f ${CHROMIUM_EXT_D}/${CHROME_ID}.json
+	rm -f ${DESTDIR}${CHROMIUM_NATIVE_D}/${NATIVE_MANIFEST}
+	rm -f ${DESTDIR}${CHROMIUM_EXT_D}/${CHROME_ID}.json
 
 zip:
 	rm -f ${ZIP_D}/chrome-latest.zip

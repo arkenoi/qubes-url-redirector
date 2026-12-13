@@ -1,4 +1,6 @@
 *~
 *.zip
 *.pem
+*.rpm
+*.deb
 build/

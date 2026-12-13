@@ -1,0 +1,17 @@
+Package: qubes-url-redirector
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: arkenoi <arkenoi@gmail.com>
+Section: web
+Priority: optional
+Homepage: https://github.com/arkenoi/qubes-url-redirector
+Depends: qubes-core-agent, python3, sudo, zenity, xdg-utils, libgtk-3-0 | libgtk-3-0t64
+Description: Open links in other qubes: browser extension and desktop integration
+ "Open in Qube" browser extension for Firefox and Chrome/ium, with its native
+ messaging application: URLs matching a list are opened in a disposable qube
+ or in another qube.
+ .
+ It contains also the desktop integration: "Open link in ..." handlers of the
+ http(s) links, a link chooser usable as default handler and a GTK module that
+ extends the xfce4-terminal link menu. The latter two are enabled per user
+ with qubes-url-redirector-setup.

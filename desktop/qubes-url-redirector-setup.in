@@ -1,0 +1,77 @@
+#!/bin/sh
+#
+# Copyright (C) 2026 qubes-url-redirector fork contributors
+#
+# This file is part of qubes-url-redirector.
+#
+# qubes-url-redirector is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# qubes-url-redirector is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with qubes-url-redirector.  If not, see <http://www.gnu.org/licenses/>.
+#
+# Per user settings of the desktop integration. The packages install the
+# files, but these settings belong to the user (so to every qube):
+#
+#   qubes-url-redirector-setup enable    the link chooser becomes the default
+#                                        handler of the http(s) links and the
+#                                        xfce4-terminal link menu is extended
+#   qubes-url-redirector-setup disable   undo
+#   qubes-url-redirector-setup status    show the current state
+
+CHOOSER=@CHOOSER@
+MODULE=@MODULE@
+
+# the list of the GTK modules loaded by the Xfce settings daemon
+modules_get() {
+    xfconf-query -c xsettings -p /Gtk/Modules 2>/dev/null
+}
+
+modules_set() {
+    if [ -z "$1" ]; then
+        xfconf-query -c xsettings -p /Gtk/Modules -r
+    else
+        xfconf-query -c xsettings -p /Gtk/Modules -n -t string -s "$1"
+    fi
+}
+
+modules_without() {
+    modules_get | tr ':' '\n' | grep -vxF -e "$MODULE" -e "" | paste -sd: -
+}
+
+have_xfconf() {
+    command -v xfconf-query >/dev/null 2>&1 && [ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ]
+}
+
+case $1 in
+(enable)
+    "$CHOOSER" --set-default || exit
+    if have_xfconf && [ -f "$MODULE" ]; then
+        others=$(modules_without)
+        modules_set "${others:+$others:}$MODULE" || exit
+    fi
+    ;;
+(disable)
+    "$CHOOSER" --unset-default
+    if have_xfconf; then
+        modules_set "$(modules_without)"
+    fi
+    ;;
+(status)
+    printf 'default handler of https links: %s\n' "$(xdg-mime query default x-scheme-handler/https)"
+    if have_xfconf; then
+        printf 'Xfce GTK modules: %s\n' "$(modules_get)"
+    fi
+    ;;
+(*)
+    sed -n 's/^# \{0,1\}//; /^Per user settings/,/show the current state$/p' "$0"
+    exit 2
+    ;;
+esac
