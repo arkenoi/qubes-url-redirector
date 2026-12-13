@@ -1,4 +1,4 @@
-.PHONY: help setup chrome chromium firefox clean zip xpi crx
+.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop
 
 # local stuff
 VERSION=v3.1.0
@@ -33,6 +33,9 @@ CHROMIUM_EXT_D=/usr/share/chromium/extensions
 FIREFOX_NATIVE_D=/usr/lib/mozilla/native-messaging-hosts
 FIREFOX_EXT_D=/usr/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}
 
+DESKTOP_D=/usr/share/applications
+DESKTOP_FILES=qubes-url-redirector-open-in-dvm.desktop qubes-url-redirector-open-in-qube.desktop
+
 # macro
 INSTALL=install -m644
 INSTALL_EXE=install -m755
@@ -45,6 +48,7 @@ help:
 	@echo make xpi to build the unsigned Firefox package
 	@echo make crx CRX_KEY=/path/to/key.pem to build the Chrome/ium package
 	@echo make zip to build the zip packages of both browsers
+	@echo make desktop to add the "Open link in ..." entries to the desktop "Open with" menus
 	@echo make clean to remove file on disk
 
 setup:
@@ -77,8 +81,15 @@ firefox: setup
 	${INSTALL} -D ${FIREFOX_XPI} ${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi
 	${INSTALL} -Dt ${FIREFOX_NATIVE_D} firefox/native-messaging-hosts/${NATIVE_MANIFEST}
 
+desktop:
+	${INSTALL} -Dt ${DESKTOP_D} $(addprefix desktop/,${DESKTOP_FILES})
+	-update-desktop-database ${DESKTOP_D}
+
 clean:
 	rm -rf ${QUR_D}
+
+	rm -f $(addprefix ${DESKTOP_D}/,${DESKTOP_FILES})
+	-update-desktop-database ${DESKTOP_D}
 
 	rm -f ${FIREFOX_NATIVE_D}/${NATIVE_MANIFEST}
 	rm -f ${FIREFOX_EXT_D}/${FIREFOX_ID}.xpi

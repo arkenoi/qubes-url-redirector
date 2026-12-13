@@ -68,6 +68,15 @@ The `packages/chrome-*.crx` package is built with `make crx CRX_KEY=/path/to/key
 That's all! :D
 If you encounter some problems, don't hesitate to contact me!
 
+## Desktop "Open with" entries (optional)
+`qubes-url-redirector/cloned/repo # make desktop`
+
+It registers two handlers of `http` and `https` links, independent of the extension and of any browser:
+- **Open link in disposable qube**: runs `qvm-open-in-dvm`.
+- **Open link in Qube**: runs `qvm-open-in-vm @default`, so the target qube is chosen in the dom0 prompt. It needs an `ask` rule for `qubes.OpenURL` in the dom0 policy (the default one has it).
+
+They are listed wherever an application lets you choose how to open a link ("Open with", "Open link with..."). The default handler of the links isn't changed. To install them only for the current user: `make desktop DESKTOP_D=~/.local/share/applications`.
+
 # Supported browser
 - Firefox (Manifest V2, blocking `webRequest`).
 - Chrome/ium 111 onwards (Manifest V3, `declarativeNetRequest`).

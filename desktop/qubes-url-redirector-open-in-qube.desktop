@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Open link in Qube
+GenericName=Open link in another qube
+Comment=Open the link in another qube, chosen in the dom0 prompt
+Exec=/usr/bin/qvm-open-in-vm -- @default %u
+Icon=web-browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
