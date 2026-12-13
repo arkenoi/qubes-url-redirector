@@ -1,4 +1,4 @@
-.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop
+.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop terminal-menu
 
 # local stuff
 VERSION=v3.1.0
@@ -38,6 +38,10 @@ DESKTOP_FILES=qubes-url-redirector-open-in-dvm.desktop qubes-url-redirector-open
 CHOOSER_BIN=qubes-url-chooser
 CHOOSER_DESKTOP=qubes-url-redirector-chooser.desktop
 
+# GTK 3 module that adds the "Open Link in ..." entries to the xfce4-terminal link menu
+TERMINAL_MODULE=libqur-terminal-menu.so
+MODULE_D=/usr/lib/qubes-url-redirector
+
 # macro
 INSTALL=install -m644
 INSTALL_EXE=install -m755
@@ -51,6 +55,7 @@ help:
 	@echo make crx CRX_KEY=/path/to/key.pem to build the Chrome/ium package
 	@echo make zip to build the zip packages of both browsers
 	@echo make desktop to add the "Open link in ..." entries to the desktop "Open with" menus
+	@echo make terminal-menu to add the \"Open Link in ...\" entries to the xfce4-terminal link menu
 	@echo make clean to remove file on disk
 
 setup:
@@ -90,8 +95,15 @@ desktop:
 	chmod 644 ${DESKTOP_D}/${CHOOSER_DESKTOP}
 	-update-desktop-database ${DESKTOP_D}
 
+terminal-menu:
+	mkdir -p ${MODULE_D}
+	${CC} -O2 -Wall -Wextra -shared -fPIC -Wl,--no-as-needed -Wl,-z,defs \
+		-o ${MODULE_D}/${TERMINAL_MODULE} desktop/xfce4-terminal/qur-terminal-menu.c \
+		-l:libgtk-3.so.0 -l:libgobject-2.0.so.0 -l:libglib-2.0.so.0
+
 clean:
 	rm -rf ${QUR_D}
+	rm -f ${MODULE_D}/${TERMINAL_MODULE}
 
 	rm -f $(addprefix ${DESKTOP_D}/,${DESKTOP_FILES} ${CHOOSER_DESKTOP})
 	-update-desktop-database ${DESKTOP_D}

@@ -89,6 +89,19 @@ To install everything only for the current user:
 $ make desktop QUR_D=~/.local/share/qubes-url-redirector DESKTOP_D=~/.local/share/applications
 ```
 
+### xfce4-terminal link menu
+`qubes-url-redirector/cloned/repo # make terminal-menu`
+
+It builds (only a C compiler is needed, no GTK headers) and installs a small GTK 3 module that adds **Open Link in Disposable Qube** and **Open Link in Qube** to the menu shown by xfce4-terminal when an `http`/`https` link is right clicked. It's inactive in every other application. To install it for the current user: `make terminal-menu MODULE_D=~/.local/lib/qubes-url-redirector`.
+
+The module has to be loaded by GTK. To try it in a single terminal:
+```
+$ GTK_MODULES=/usr/lib/qubes-url-redirector/libqur-terminal-menu.so xfce4-terminal --disable-server
+```
+To enable it permanently on Xfce, add its path to the `/Gtk/Modules` property of the `xsettings` channel (a colon separated list).
+
+xfce4-terminal has no plugin interface: the module relies on how the terminal builds that menu (checked with version 1.2.0). If a new version changes it, the entries don't appear.
+
 # Supported browser
 - Firefox (Manifest V2, blocking `webRequest`).
 - Chrome/ium 111 onwards (Manifest V3, `declarativeNetRequest`).
