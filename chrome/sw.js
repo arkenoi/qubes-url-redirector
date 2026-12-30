@@ -21,6 +21,7 @@
 importScripts(
     "common/js/browser.js",
 
+    "common/js/variant.js",
     "common/js/backend/main.js",
     "backend/tabs.js",
     "common/js/backend/net_utils.js",

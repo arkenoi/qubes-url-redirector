@@ -34,6 +34,14 @@ const QUR = (function () {
 
     const _QUR = {
         ready,
+        /* is there any URL, listed or not, that isn't opened here? */
+        isRedirecting () {
+            const {settings, whitelist} = _QUR;
+            const OPEN_HERE = settings.ACTION.OPEN_HERE;
+            const defaultOpenHere = settings.getDefaultAction() === OPEN_HERE;
+            const listOpenHere = settings.getListAction() === OPEN_HERE || whitelist.isEmpty();
+            return !(defaultOpenHere && listOpenHere);
+        },
         fatal (error) {
             console.error(error);
             action.setIcon({path: "common/logo_disabled.png"});

@@ -41,13 +41,15 @@ browser.contextMenus.onClicked.addListener(function (info) {
 QUR.ready.then(function () {
     "use strict";
 
+    /* a single visible entry is shown without a submenu */
+    const isOpenHereVisible = () => !QUR_DOM0_ASKS || QUR.isRedirecting();
     const defaultVmTitle = (vm) => "Open in " + (vm === null ? "default qube" : vm);
 
     /* the entries could be still there if the background isn't persistent */
     Promise.resolve(browser.contextMenus.removeAll()).then(function () {
         browser.contextMenus.create({
             id: "open-in-dvm",
-            title: "Open in a disposable qube",
+            title: QUR_DOM0_ASKS ? "Open in &another qube..." : "Open in a disposable qube",
             contexts: ["link"],
             enabled: true
         });
@@ -57,16 +59,24 @@ QUR.ready.then(function () {
             id: "open-in-default-vm",
             title: defaultVmTitle(vm),
             contexts: ["link"],
-            enabled: (vm !== null)
+            enabled: (vm !== null),
+            visible: !QUR_DOM0_ASKS
         });
 
         browser.contextMenus.create({
             id: "open-here",
             title: "Open here",
             contexts: ["link"],
-            enabled: true
+            enabled: true,
+            visible: isOpenHereVisible()
         });
     });
+
+    if (QUR_DOM0_ASKS) {
+        const update = () => browser.contextMenus.update("open-here", {visible: isOpenHereVisible()});
+        QUR.settings.onChanged.addListener(update);
+        QUR.whitelist.onChanged.addListener(update);
+    }
 
     QUR.settings.onChanged.addListener(function () {
         const vm = QUR.settings.getDefaultVm();

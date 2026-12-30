@@ -28,6 +28,12 @@
     const MSG = OPTIONS.messaging.MSG;
     const sendMessage = OPTIONS.messaging.sendMessage;
 
+    if (QUR_DOM0_ASKS) {
+        document.getElementById("dom0_asks").hidden = false;
+        document.querySelectorAll(".named_qube").forEach((e) => e.style.display = "none");
+        document.querySelectorAll(".dvm").forEach((e) => e.textContent = "Open in another qube");
+    }
+
     /* Initialization */
     sendMessage({msg: MSG.GET_SETTINGS})
         .then(OPTIONS.settings.render)

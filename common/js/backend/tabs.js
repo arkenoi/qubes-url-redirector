@@ -108,6 +108,7 @@ QUR.tabs = (function () {
                 qurTab.rmBlockedRes(details);
             }
         },
+        clearAllBlockedRes: () => Object.values(_tabs).forEach((t) => t.clearBlockedRes()),
         clearBlockedRes: (tabId) => _tabs[tabId] ? _tabs[tabId].clearBlockedRes() : undefined,
         getBlockedRes: (tabId) => _tabs[tabId] ? _tabs[tabId].getBlockedRes() : [],
         isWhitelisted: (tabId) => _tabs[tabId] ? _tabs[tabId].isWhitelisted() : false
