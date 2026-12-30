@@ -44,16 +44,6 @@ QUR.ready.then(function () {
      *
      */
     const fns = [
-        function isDisabled (details) {
-            /* nothing to do if every URL, listed or not, is opened here */
-            const OPEN_HERE = QUR.settings.ACTION.OPEN_HERE;
-            const defaultOpenHere = QUR.settings.getDefaultAction() === OPEN_HERE;
-            const listOpenHere = QUR.settings.getListAction() === OPEN_HERE || QUR.whitelist.isEmpty();
-            if (defaultOpenHere && listOpenHere) {
-                QUR.tabs.clearBlockedRes(details.tabId);
-                return {cancel: false};
-            }
-        },
         function anti_rdr (details) {
             const antis = [
                 {
@@ -117,7 +107,7 @@ QUR.ready.then(function () {
         }
     ];
 
-    browser.webRequest.onBeforeRequest.addListener(function (details) {
+    function onBeforeRequest (details) {
         /* the response returned to the browser */
         let finalResponse = null;
 
@@ -147,5 +137,21 @@ QUR.ready.then(function () {
         }
 
         return finalResponse;
-    }, {urls: ["<all_urls>"]}, ["blocking"]);
+    }
+
+    /* the requests are inspected only if some URL isn't opened here */
+    function sync () {
+        const event = browser.webRequest.onBeforeRequest;
+        const listening = event.hasListener(onBeforeRequest);
+        if (QUR.isRedirecting() && !listening) {
+            event.addListener(onBeforeRequest, {urls: ["<all_urls>"]}, ["blocking"]);
+        } else if (!QUR.isRedirecting() && listening) {
+            event.removeListener(onBeforeRequest);
+            QUR.tabs.clearAllBlockedRes();
+        }
+    }
+
+    QUR.settings.onChanged.addListener(sync);
+    QUR.whitelist.onChanged.addListener(sync);
+    sync();
 });

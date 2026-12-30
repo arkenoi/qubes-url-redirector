@@ -9,6 +9,7 @@
   <body style="display: none">
     <section>
       <h1> Actions </h1>
+      <p id="dom0_asks" hidden> dom0 asks in which qube a URL is opened. The settings and the URL list last until this browser is closed. </p>
       <form id="settings" autocomplete="off">
 	<h2> Default action </h2>
 	<em> Applied to every URL that doesn't match an entry of the URL list. </em>
@@ -17,10 +18,10 @@
 	</label>
 
 	<label>
-	  <input type="radio" name="default_action" value="0"> Open in a disposable qube
+	  <input type="radio" name="default_action" value="0"> <span class="dvm">Open in a disposable qube</span>
 	</label>
 
-	<label>
+	<label class="named_qube">
 	  <input type="radio" name="default_action" value="1"> Open in the default qube
 	</label>
 
@@ -31,10 +32,10 @@
 	<h2> Action for listed URLs </h2>
 	<em> Applied to every URL that matches an entry of the URL list. With "Open here" the list acts as a whitelist, otherwise as a blacklist. </em>
 	<label>
-	  <input type="radio" name="list_action" value="0" checked> Open in a disposable qube
+	  <input type="radio" name="list_action" value="0" checked> <span class="dvm">Open in a disposable qube</span>
 	</label>
 
-	<label>
+	<label class="named_qube">
 	  <input type="radio" name="list_action" value="1"> Open in the default qube
 	</label>
 
@@ -46,7 +47,7 @@
 	  <input type="radio" name="list_action" value="2"> Open here
 	</label>
 
-	<label>
+	<label class="named_qube">
 	  Default qube:
 	  <input type="text" name="default_vm" value="">
 	</label>
@@ -137,6 +138,7 @@
     </section>
 
     <script src="/common/js/browser.js"></script>
+    <script src="/common/js/variant.js"></script>
     <script src="/common/js/frontend/settings/main.js"></script>
     <script src="/common/js/frontend/settings/messaging.js"></script>
     <script src="/common/js/frontend/settings/settings.js"></script>

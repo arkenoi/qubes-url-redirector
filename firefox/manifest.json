@@ -38,6 +38,7 @@
 
     "background": {
 	"scripts": [
+	    "common/js/variant.js",
 	    "common/js/backend/main.js",
 	    "common/js/backend/tabs.js",
 	    "common/js/backend/net_utils.js",

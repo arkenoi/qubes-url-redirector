@@ -4,3 +4,4 @@
 *.rpm
 *.deb
 build/
+packages/firefox-dom0-asks.xpi

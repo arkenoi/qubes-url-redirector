@@ -1,4 +1,4 @@
-.PHONY: help setup chrome chromium firefox clean zip xpi crx desktop terminal-menu install-all rpm deb
+.PHONY: help setup chrome chromium firefox clean zip xpi xpi-dom0-asks crx desktop terminal-menu install-all rpm deb
 
 # local stuff
 VERSION=v3.1.0
@@ -28,6 +28,7 @@ FIREFOX_ID=qubes-url-redirector@arkenoi
 
 CHROME_CRX=${PACKAGES_D}/chrome-${VERSION}.crx
 FIREFOX_XPI=${PACKAGES_D}/firefox-${VERSION}.xpi
+DOM0_ASKS_XPI=${PACKAGES_D}/firefox-dom0-asks.xpi
 
 # installation dir
 QUR_D=/opt/qubes-url-redirector
@@ -63,6 +64,7 @@ help:
 	@echo make chromium to install in Chromium
 	@echo make firefox to install in Firefox
 	@echo make xpi to build the unsigned Firefox package
+	@echo make xpi-dom0-asks to build the variant that leaves the choice of the qube to dom0
 	@echo make crx CRX_KEY=/path/to/key.pem to build the Chrome/ium package
 	@echo make zip to build the zip packages of both browsers
 	@echo make desktop to add the "Open link in ..." entries to the desktop "Open with" menus
@@ -87,6 +89,18 @@ chromium: setup
 xpi:
 	rm -f ${FIREFOX_XPI}
 	cd firefox && zip -x @../${ZIP_D}/exclude.lst -qr ../${FIREFOX_XPI} -9 -X .
+
+# for browsers that can't name another qube: see common/js/variant.js. The same
+# sources give the same file.
+xpi-dom0-asks:
+	rm -rf ${BUILD_D} && mkdir -p ${BUILD_D}
+	cp -rL firefox ${BUILD_D}/xpi
+	sed -i 's/^const QUR_DOM0_ASKS = false;$$/const QUR_DOM0_ASKS = true;/' ${BUILD_D}/xpi/common/js/variant.js
+	grep -qx 'const QUR_DOM0_ASKS = true;' ${BUILD_D}/xpi/common/js/variant.js
+	find ${BUILD_D}/xpi -exec touch -d @1500000000 {} +
+	rm -f ${DOM0_ASKS_XPI}
+	cd ${BUILD_D}/xpi && find . -type f | LC_ALL=C sort | TZ=UTC zip -x @../../${ZIP_D}/exclude.lst -q ../../${DOM0_ASKS_XPI} -9 -X -@
+	rm -rf ${BUILD_D}
 
 crx: zip
 	@test -n "${CRX_KEY}" || { echo "usage: make crx CRX_KEY=/path/to/key.pem"; exit 1; }
