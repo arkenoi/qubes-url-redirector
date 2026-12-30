@@ -49,7 +49,7 @@ QUR.ready.then(function () {
     Promise.resolve(browser.contextMenus.removeAll()).then(function () {
         browser.contextMenus.create({
             id: "open-in-dvm",
-            title: QUR_DOM0_ASKS ? "Open in another &qube..." : "Open in a disposable qube",
+            title: QUR_DOM0_ASKS ? "Open in &another qube..." : "Open in a disposable qube",
             contexts: ["link"],
             enabled: true
         });

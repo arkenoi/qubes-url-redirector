@@ -74,6 +74,9 @@ qubes-url-redirector/cloned/repo # make firefox
 ```
 The package built by `make xpi` is not signed by Mozilla. It's accepted by Firefox builds that allow unsigned add-ons in the system directories (e.g. the Fedora and Debian ones) or with `xpinstall.signatures.required` set to `false` (ESR, Developer Edition, Nightly). Otherwise load it from `about:debugging`.
 
+## Variant that leaves the choice to dom0
+`make xpi-dom0-asks` builds `packages/firefox-dom0-asks.xpi`, for browsers whose qube may not name another one, such as those of [Fata Morgana](https://github.com/arkenoi/fata-morgana). It has a single target: the native application always gets `@default` as `vmname`, and the policy in dom0 has to ask. The entry in the menu of links is *Open in another qube...*.
+
 ## Chrome/ium package
 The `packages/chrome-*.crx` package is built with `make crx CRX_KEY=/path/to/key.pem`. The key determines the extension ID: with a different key you have to update `CHROME_ID` in the Makefile, the `key` in `chrome/manifest.json`, the name of `chrome/<id>.json` and the origin in `chrome/NativeMessagingHosts/qvm_open_in_vm.json`.
 
